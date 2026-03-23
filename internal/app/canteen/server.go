@@ -33,6 +33,8 @@ func NewServer() *gin.Engine {
 		api.POST("/simulate", simulateHandler)
 	}
 
+	router.GET("/ws/simulate", simulateWebsocket)
+
 	return router
 }
 

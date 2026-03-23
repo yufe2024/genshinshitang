@@ -5,6 +5,7 @@ type Request struct {
 	ArrivalRatePerMinute   float64       `json:"arrival_rate_per_minute"`
 	BaseServiceTimeSeconds float64       `json:"base_service_time_seconds"`
 	DiningTimeMinutes      float64       `json:"dining_time_minutes"`
+	MaxWaitSeconds         int           `json:"max_wait_seconds"`
 	Windows                []WindowConfig `json:"windows"`
 	Tables                 []TableConfig  `json:"tables"`
 	Seed                   *int64        `json:"seed,omitempty"`
@@ -46,6 +47,7 @@ type StudentTimeline struct {
 	ServiceEnd   int    `json:"service_end"`
 	DiningEnd    int    `json:"dining_end"`
 	SeatWaitStart int   `json:"seat_wait_start"`
+	SeatAssignTime int  `json:"seat_assign_time"`
 	SeatAssigned bool   `json:"seat_assigned"`
 	LeftUnserved bool   `json:"left_unserved"`
 }

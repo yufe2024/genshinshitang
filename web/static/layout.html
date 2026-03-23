@@ -32,7 +32,13 @@
           </div>
 
           <div class="field hint">
-            窗口只能放在上方窗口区，桌子只能放在就餐区。元素之间保持间距。
+            窗口只能放在上方窗口区，桌子只能放在就餐区。元素之间保持最小间距。
+          </div>
+
+          <div class="layout-actions">
+            <button class="btn" @click="autoLayout">自动整理</button>
+            <button class="btn" @click="clearLayout">清空布局</button>
+            <button class="btn primary" @click="saveLayout">保存布局</button>
           </div>
 
           <h2>窗口设置</h2>
@@ -50,8 +56,6 @@
             <input type="number" v-model.number="t.seats" min="1" />
             <button class="ghost" @click="removeById('table', t.id)">移除</button>
           </div>
-
-          <button class="btn primary" @click="saveLayout">保存布局</button>
         </aside>
 
         <main class="canvas-wrap">

@@ -67,35 +67,58 @@ func Run(req Request) Result {
 		seatQueue        []*StudentTimeline
 	)
 
-	for now := 0; now < totalSeconds; now++ {
+	maxWaitSeconds := normalized.MaxWaitSeconds
+	if maxWaitSeconds < 0 {
+		maxWaitSeconds = 0
+	}
+
+	now := 0
+	for {
 		activeDiners = pruneDiners(activeDiners, now)
 
-		arrivals := poisson(rng, arrivalRatePerSec)
-		for i := 0; i < arrivals; i++ {
-			studentTimeline := &StudentTimeline{
-				ID:           nextStudentID,
-				ArrivalTime:  now,
-				ServiceStart: -1,
-				ServiceEnd:   -1,
-				DiningEnd:    -1,
-				SeatWaitStart: -1,
-			}
-			stu := student{id: nextStudentID, arrivalTime: now, timeline: studentTimeline}
-			nextStudentID++
-			w := pickWindow(windows)
-			stu.windowID = w.id
-			stu.timeline.WindowID = w.id
-			w.queue = append(w.queue, stu)
-			if normalized.ReturnTimeline {
-				timelineOrder = append(timelineOrder, studentTimeline.ID)
-				timelineMap[studentTimeline.ID] = studentTimeline
-			}
-			if len(w.queue) > maxQueueLength {
-				maxQueueLength = len(w.queue)
+		if now < totalSeconds {
+			arrivals := poisson(rng, arrivalRatePerSec)
+			for i := 0; i < arrivals; i++ {
+				studentTimeline := &StudentTimeline{
+					ID:            nextStudentID,
+					ArrivalTime:   now,
+					ServiceStart:  -1,
+					ServiceEnd:    -1,
+					DiningEnd:     -1,
+					SeatWaitStart: -1,
+					SeatAssignTime: -1,
+				}
+				stu := student{id: nextStudentID, arrivalTime: now, timeline: studentTimeline}
+				nextStudentID++
+				w := pickWindow(windows)
+				stu.windowID = w.id
+				stu.timeline.WindowID = w.id
+				w.queue = append(w.queue, stu)
+				if normalized.ReturnTimeline {
+					timelineOrder = append(timelineOrder, studentTimeline.ID)
+					timelineMap[studentTimeline.ID] = studentTimeline
+				}
+				if len(w.queue) > maxQueueLength {
+					maxQueueLength = len(w.queue)
+				}
 			}
 		}
 
 		for _, w := range windows {
+			if maxWaitSeconds > 0 && len(w.queue) > 0 {
+				remaining := make([]student, 0, len(w.queue))
+				for _, queued := range w.queue {
+					if now-queued.arrivalTime > maxWaitSeconds {
+						if queued.timeline != nil {
+							queued.timeline.LeftUnserved = true
+						}
+						continue
+					}
+					remaining = append(remaining, queued)
+				}
+				w.queue = remaining
+			}
+
 			totalQueueLength += len(w.queue)
 			if w.current == nil && len(w.queue) > 0 {
 				next := w.queue[0]
@@ -120,6 +143,7 @@ func Run(req Request) Result {
 							if w.current != nil && w.current.timeline != nil {
 								w.current.timeline.ServiceEnd = now
 								w.current.timeline.SeatAssigned = true
+								w.current.timeline.SeatAssignTime = now
 								w.current.timeline.DiningEnd = now + diningSeconds
 							}
 						} else {
@@ -156,15 +180,34 @@ func Run(req Request) Result {
 				seatQueue = seatQueue[1:]
 				activeDiners = append(activeDiners, now+diningSeconds)
 				nextSeat.SeatAssigned = true
+				nextSeat.SeatAssignTime = now
 				nextSeat.DiningEnd = now + diningSeconds
 			}
 		}
+
+		if now >= totalSeconds {
+			allIdle := len(activeDiners) == 0 && len(seatQueue) == 0
+			for _, w := range windows {
+				if len(w.queue) > 0 || w.current != nil {
+					allIdle = false
+					break
+				}
+			}
+			if allIdle {
+				now++
+				break
+			}
+		}
+
+		now++
 	}
 
 	if normalized.ReturnTimeline {
 		for _, entry := range timelineMap {
 			if entry.ServiceEnd < 0 {
-				entry.LeftUnserved = true
+				if !entry.LeftUnserved {
+					entry.LeftUnserved = true
+				}
 			}
 		}
 	}
@@ -190,7 +233,7 @@ func Run(req Request) Result {
 			}
 		}
 		result.Timeline = &Timeline{
-			DurationSeconds: totalSeconds,
+			DurationSeconds: now,
 			Students:        students,
 		}
 	}

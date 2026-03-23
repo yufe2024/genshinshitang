@@ -11,7 +11,7 @@
       <header class="header">
         <div>
           <h1>食堂仿真实验室</h1>
-          <p>输入参数、布局窗口与桌子，模拟学生就餐并输出优化建议。</p>
+          <p>输入参数，选择布局，实时仿真并输出优化建议。</p>
         </div>
         <button class="btn" @click="resetAll">重置布局</button>
       </header>
@@ -35,10 +35,14 @@
             <label>就餐时长 (分钟)</label>
             <input type="number" v-model.number="form.diningTimeMinutes" min="1" />
           </div>
+          <div class="field">
+            <label>最大等待时间 (秒)</label>
+            <input type="number" v-model.number="form.maxWaitSeconds" min="0" />
+          </div>
 
           <h2>布局管理</h2>
           <div class="field hint">
-            窗口与桌子布局已移动到单独页面，方便编辑与限制摆放区域。
+            布局在独立页面编辑，主页仅展示预览与仿真过程。
           </div>
           <a class="btn" href="/static/layout.html">进入布局页面</a>
 
@@ -79,6 +83,7 @@
               v-for="s in students"
               :key="s.id"
               class="student"
+              :class="s.state"
               :style="{ left: s.x + 'px', top: s.y + 'px' }"
             ></div>
           </div>
