@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>食堂布局编辑</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <div id="layout" class="app">
+      <header class="header">
+        <div>
+          <h1>布局编辑</h1>
+          <p>在限定区域内放置窗口与桌子，保存后回到主页仿真。</p>
+        </div>
+        <a class="btn" href="/">返回主页</a>
+      </header>
+
+      <section class="layout">
+        <aside class="panel">
+          <h2>布局工具</h2>
+          <div class="toolbar">
+            <button class="btn" :class="{ active: mode === 'window' }" @click="mode = 'window'">
+              增加窗口
+            </button>
+            <button class="btn" :class="{ active: mode === 'table' }" @click="mode = 'table'">
+              增加桌子
+            </button>
+            <button class="btn" :class="{ active: mode === 'erase' }" @click="mode = 'erase'">
+              删除元素
+            </button>
+          </div>
+
+          <div class="field hint">
+            窗口只能放在上方窗口区，桌子只能放在就餐区。元素之间保持间距。
+          </div>
+
+          <h2>窗口设置</h2>
+          <div v-if="windows.length === 0" class="empty">暂无窗口</div>
+          <div v-for="w in windows" :key="w.id" class="list-item">
+            <div>{{ w.id }}</div>
+            <input type="number" v-model.number="w.dishCount" min="1" />
+            <button class="ghost" @click="removeById('window', w.id)">移除</button>
+          </div>
+
+          <h2>桌子设置</h2>
+          <div v-if="tables.length === 0" class="empty">暂无桌子</div>
+          <div v-for="t in tables" :key="t.id" class="list-item">
+            <div>{{ t.id }}</div>
+            <input type="number" v-model.number="t.seats" min="1" />
+            <button class="ghost" @click="removeById('table', t.id)">移除</button>
+          </div>
+
+          <button class="btn primary" @click="saveLayout">保存布局</button>
+        </aside>
+
+        <main class="canvas-wrap">
+          <div class="canvas" ref="canvas" @click="handleCanvasClick">
+            <div class="zone window-zone">窗口区</div>
+            <div class="zone table-zone">就餐区</div>
+            <div
+              v-for="w in windows"
+              :key="w.id"
+              class="node window"
+              :style="{ left: w.x + 'px', top: w.y + 'px' }"
+              @click.stop="handleNodeClick('window', w.id)"
+            >
+              {{ w.id }}
+            </div>
+            <div
+              v-for="t in tables"
+              :key="t.id"
+              class="node table"
+              :style="{ left: t.x + 'px', top: t.y + 'px' }"
+              @click.stop="handleNodeClick('table', t.id)"
+            >
+              {{ t.id }}
+            </div>
+          </div>
+          <div class="legend">
+            <span class="badge window"></span> 窗口
+            <span class="badge table"></span> 桌子
+          </div>
+        </main>
+      </section>
+    </div>
+
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+    <script src="/static/layout.js"></script>
+  </body>
+</html>
